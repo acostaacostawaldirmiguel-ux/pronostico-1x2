@@ -1,0 +1,31 @@
+name: Actualizar datos
+on:
+  schedule:
+    - cron: '43 7 * * 1,4'   # lunes y jueves, UTC
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: datos
+jobs:
+  datos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy
+      - run: python3 exportar.py --descargar
+        env:
+          OPENBLAS_NUM_THREADS: '1'
+      - name: Comprobar
+        run: python3 -c "import json; d=json.load(open('app/datos.json')); assert len(d['ligas'])==16; print({x['n']:x['hasta'] for x in d['ligas']})"
+      - name: Guardar si hay cambios
+        run: |
+          git diff --quiet -- app/datos.json && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add app/datos.json
+          git commit -m 'Actualizar datos'
+          git push

@@ -1,0 +1,12 @@
+datos/
+__pycache__/
+*.jks
+clave.properties
+local.properties
+.gradle/
+build/
+*.apk
+*.aab
+*.zip
+android/app/src/main/assets/web/index.html
+android/app/src/main/assets/web/datos.json

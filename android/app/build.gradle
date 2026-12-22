@@ -1,0 +1,30 @@
+plugins { id 'com.android.application' }
+def clave = new Properties(); def fc = rootProject.file('clave.properties'); if (fc.exists()) fc.withInputStream { clave.load(it) }
+android {
+    namespace 'app.pronostico1x2'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'app.pronostico1x2'
+        minSdk 26
+        targetSdk 36
+        versionCode 1          // súbelo en cada versión que envíes a Google Play
+        versionName '1.0'
+        buildConfigField 'String', 'DATOS_URL', "\"${project.property('datosUrl')}\""
+    }
+    buildFeatures { buildConfig true }
+    signingConfigs { release { if (fc.exists()) { storeFile rootProject.file(clave.archivo); storePassword clave.contrasena; keyAlias clave.alias; keyPassword clave.contrasena } } }
+    buildTypes { release { minifyEnabled false; if (fc.exists()) signingConfig signingConfigs.release } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+// Copia la web y le quita lo que depende de internet
+tasks.register('web') {
+    def src = rootProject.file('../app'); def dst = file('src/main/assets/web')
+    inputs.dir(src); outputs.files(new File(dst, 'index.html'), new File(dst, 'datos.json'))
+    doLast {
+        def t = new File(src, 'index.html').getText('UTF-8')
+        def n = t.replaceAll(/<link rel="stylesheet" href="https:\/\/fonts[^>]*>/, '<style>@font-face{font-family:Archivo;src:url(archivo.woff2) format("woff2");font-weight:400 800;font-stretch:75% 100%}</style><script>window.APP=1</script>').replaceAll(/<meta name="claude:search"[^>]*>\n?/, '')
+        assert n.contains('window.APP=1') && !n.contains('fonts.googleapis')
+        new File(dst, 'index.html').setText(n, 'UTF-8'); new File(dst, 'datos.json').bytes = new File(src, 'datos.json').bytes
+    }
+}
+preBuild.dependsOn 'web'

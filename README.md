@@ -1,0 +1,14 @@
+# Pronóstico 1X2
+App de probabilidades de fútbol (5 grandes ligas). `app/` es la página publicada; `app/datos.json` son los parámetros del modelo.
+
+- `python3 exportar.py --descargar` baja resultados y calendario nuevos, reajusta y regenera `app/datos.json`.
+- `python3 prueba2.py` valida en 2025/26 y 2026/27 (genera `prueba2.json`).
+
+Modelo: Poisson de Dixon-Coles. Objetivo por partido: 90 % goles implícitos en cuotas de cierre de partidos ya jugados, 10 % goles/xG.
+Vida media 20 días y ajuste de favoritos c=1,1, elegidos con 2024/25 en `mejora.py`; validado en 2025/26 y 2026/27 con `prueba2.py`.
+`prueba.py` es el modelo inicial (52,4 %), se conserva como referencia. Datos: football-data.co.uk y fixturedownload.com. Requiere Python 3 y numpy.
+
+## Latinoamérica y Android
+- `latam.py` descarga 11 ligas (ESPN) y empareja cuotas de cierre de ARG, BRA y MEX. `prueba_lat.py` elige la configuración con 2025 y valida con 2026 (`prueba_lat.json`). `exportar.py` las incluye; si ESPN falla, conserva las publicadas.
+- `android/` es la app Android y `play/GUIA.md` explica cómo publicarla.
+- `prueba_mejor.py` mide el apartado "Mejor opción". `.github/workflows/datos.yml` actualiza `app/datos.json` los lunes y jueves; la app Android lo lee de aquí.

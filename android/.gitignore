@@ -1,0 +1,7 @@
+local.properties
+clave.properties
+*.jks
+.gradle/
+build/
+app/src/main/assets/web/index.html
+app/src/main/assets/web/datos.json

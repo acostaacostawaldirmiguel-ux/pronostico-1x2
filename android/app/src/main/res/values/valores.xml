@@ -1,0 +1,8 @@
+<resources>
+    <color name="rojo">#C4122F</color>
+    <style name="Tema" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">@color/rojo</item>
+        <item name="android:navigationBarColor">@color/rojo</item>
+        <item name="android:windowBackground">@color/rojo</item>
+    </style>
+</resources>

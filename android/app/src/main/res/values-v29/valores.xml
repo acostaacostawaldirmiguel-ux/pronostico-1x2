@@ -1,0 +1,9 @@
+<resources>
+    <style name="Tema" parent="android:Theme.DeviceDefault.DayNight">
+        <item name="android:statusBarColor">@color/rojo</item>
+        <item name="android:navigationBarColor">@color/rojo</item>
+        <item name="android:windowBackground">@color/rojo</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowActionBar">false</item>
+    </style>
+</resources>
