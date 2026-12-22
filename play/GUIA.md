@@ -1,7 +1,7 @@
 # Publicar Pronóstico 1X2 en Google Play
 
-## Antes de enviar: dos cosas que faltan
-1. **Datos en línea.** Esta versión lleva los datos del 22/12/2026 dentro. Para que se actualice sola, `datos.json` debe estar en una dirección https pública: ponla en `datosUrl` de `android/gradle.properties` y recompila.
+## Antes de enviar
+1. **Datos en línea: hecho.** La app lee `app/datos.json` de este repositorio, que se renueva solo los lunes y jueves. El repositorio debe seguir siendo público y conservar su nombre.
 2. **Permiso sobre los datos.** football-data.co.uk, fixturedownload.com y sobre todo la API de ESPN (no documentada) no autorizan expresamente su uso en una app publicada. Para uso personal el riesgo es bajo; para publicar, pide permiso o contrata una API de fútbol con licencia comercial.
 
 ## Pasos
