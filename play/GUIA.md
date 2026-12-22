@@ -10,7 +10,7 @@
 3. Las cuentas personales creadas después del 13/11/2023 deben hacer una prueba cerrada con al menos 12 personas durante 14 días seguidos antes de publicar.
 4. Rellena la ficha con los textos de abajo, `icono-512.png`, `grafico-1024x500.png` y las capturas.
 5. Publica `privacidad.html` en una página web y pon su enlace.
-6. Clasificación de contenido: declara con sinceridad que trata sobre apuestas deportivas, sin apuestas con dinero real. Público objetivo: 18 años o más.
+6. Clasificación de contenido: declara que hace pronósticos deportivos, que muestra probabilidades y cuotas equivalentes, y que no permite apostar ni usa dinero real. Público objetivo: 18 años o más.
 7. Seguridad de los datos: no recopila ni comparte datos.
 
 ## Normas que debes respetar
@@ -27,10 +27,10 @@ Pronóstico 1X2 calcula la probabilidad de cada resultado con un modelo estadís
 - 5 ligas europeas y 11 latinoamericanas, de México a Argentina
 - 1X2, doble oportunidad, goles, ambos marcan y marcador exacto; córners donde hay datos
 - Comparador de equipos, también en campo neutral
-- Margen de la casa a partir de las cuotas que escribas
-- Registro personal con límite mensual
+- El mejor pronóstico de la semana y cuántas veces se cumple
+- Sin registro, sin anuncios y sin apuestas
 
-La app no permite apostar, no enlaza a casas de apuestas y no tiene anuncios. Son estimaciones, no garantías: en nuestras pruebas, seguir el modelo no dio beneficios. Solo para mayores de 18 años. Sin relación con ligas, clubes ni operadores.
+La app solo hace pronósticos: no permite apostar, no enlaza a casas de apuestas y no tiene anuncios. Son estimaciones, no garantías: en nuestras pruebas, seguir el modelo no dio beneficios. Solo para mayores de 18 años. Sin relación con ligas, clubes ni operadores.
 
 ## La clave de firma
 `android/clave.jks` y `android/clave.properties` identifican tus versiones. Guárdalas en un lugar seguro y no las compartas.
