@@ -12,3 +12,6 @@ Vida media 20 días y ajuste de favoritos c=1,1, elegidos con 2024/25 en `mejora
 - `latam.py` descarga 11 ligas (ESPN) y empareja cuotas de cierre de ARG, BRA y MEX. `prueba_lat.py` elige la configuración con 2025 y valida con 2026 (`prueba_lat.json`). `exportar.py` las incluye; si ESPN falla, conserva las publicadas.
 - `android/` es la app Android y `play/GUIA.md` explica cómo publicarla.
 - `prueba_mejor.py` mide el apartado "Mejor opción". `.github/workflows/datos.yml` actualiza `app/datos.json` los lunes y jueves; la app Android lo lee de aquí.
+
+## Cuotas con valor
+`valor.py` aplica a los próximos partidos (football-data.co.uk/fixtures.csv) la regla elegida en `estudio/`: probabilidad > 50 % (85 % cuota media sin margen + 15 % modelo), cuota máxima entre 1,60 y 2,05 y por encima de la justa. Para repetir el estudio: `mkdir -p estudio/datos`, copia `modelo.py` en `estudio/` y ejecuta allí `baja.py`, `gen.py`, `busca.py` y `ver.py`.

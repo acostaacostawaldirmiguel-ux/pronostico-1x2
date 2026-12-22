@@ -76,7 +76,7 @@ public class MainActivity extends Activity {
 
     private File descargado() { return new File(getFilesDir(), "datos.json"); }
 
-    /** Baja datos nuevos; se guardan solo si están completos y se muestran la próxima vez que se abre la app. */
+    /** Baja datos nuevos; se guardan solo si están completos y se muestran al momento. */
     private void actualizar() {
         HttpURLConnection c = null;
         try {
@@ -90,6 +90,7 @@ public class MainActivity extends Activity {
             File tmp = new File(getFilesDir(), "datos.tmp");
             try (FileOutputStream f = new FileOutputStream(tmp)) { o.writeTo(f); }
             if (!tmp.renameTo(descargado())) throw new IOException();
+            runOnUiThread(() -> { if (!isDestroyed()) web.evaluateJavascript("dispatchEvent(new Event('datos'))", null); });
         } catch (Exception e) { /* sin conexión: se siguen usando los datos anteriores */
         } finally { if (c != null) c.disconnect(); }
     }

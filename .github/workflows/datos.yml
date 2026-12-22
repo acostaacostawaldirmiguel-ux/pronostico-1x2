@@ -1,7 +1,7 @@
 name: Actualizar datos
 on:
   schedule:
-    - cron: '43 7 * * 1,4'   # lunes y jueves, UTC
+    - cron: '43 7,17 * * *'   # dos veces al día, UTC: las cuotas cambian rápido
   workflow_dispatch:
 permissions:
   contents: write

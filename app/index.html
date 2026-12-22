@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pronóstico 1X2</title>
-<meta name="claude:search" content="App de predicciones de fútbol en español, con aspecto de quiniela roja. Muestra probabilidades 1X2, goles, ambos marcan, córners y marcador exacto de LaLiga, Premier League, Serie A, Bundesliga, Ligue 1 y once ligas latinoamericanas. Destaca el mejor pronóstico de la semana, enfrenta dos equipos y enseña cuánto acierta el modelo. No permite apostar.">
+<meta name="claude:search" content="App de predicciones de fútbol en español, con aspecto de quiniela roja. Muestra probabilidades 1X2, goles, ambos marcan, córners y marcador exacto de LaLiga, Premier League, Serie A, Bundesliga, Ligue 1 y once ligas latinoamericanas. Destaca el mejor pronóstico de la semana, señala cuotas que pagan más de lo justo, enfrenta dos equipos y enseña cuánto acierta el modelo. No permite apostar.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..800&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#1b0f11);--ink:light-dark(#1d1214,#f8ebec);--mute:light-dark(#6d5559,#c3a6aa);--red:light-dark(#c4122f,#a80f28);--redt:light-dark(#b00f29,#ff8d9b);--tint:light-dark(#fdeaec,#331a1e);--fill:light-dark(#f6bcc4,#7a2231);--line:light-dark(#e9b6bd,#5c2b33);--pen:light-dark(#1b3fae,#9db6ff);--pent:light-dark(#fff,#0e1838)}
@@ -85,7 +85,7 @@ const fair=p=>p>.005?nu(1/p):'+200';
 let D=null;
 // Todo el estado de pantalla vive en S (JSON puro) para sobrevivir a una nueva versión de la página
 let S={v:'partidos',l:0,j:null,m:null,x:0,y:1,neutral:false,fam:'gana',reg:'todas'};
-const V=[['partidos','Partidos'],['mejor','Mejor pronóstico'],['duelo','Comparar equipos'],['fiabilidad','Fiabilidad']];
+const V=[['partidos','Partidos'],['mejor','Mejor pronóstico'],['valor','Cuotas con valor'],['duelo','Comparar equipos'],['fiabilidad','Fiabilidad']];
 
 /* ---------- modelo ---------- */
 const lf=[0];for(let i=1;i<40;i++)lf[i]=lf[i-1]+Math.log(i);
@@ -157,6 +157,19 @@ mejor(){
   ${[['El primero',H],['Los cinco primeros',H5]].map(([t,h])=>`<div class="hb"><span>${t}</span><div><i style="--p:${h.acierto*100}%"></i><u style="--q:${h.p*100}%"></u></div><b>${pc(h.acierto)}</b></div>`).join('')}
   <p class="lead">Barra: veces que se cumplió (${Math.round(H.acierto*H.n)} de ${H.n} y ${Math.round(H5.acierto*H5.n)} de ${H5.n}). Marca azul: lo que esperaba el modelo.</p>
   <p class="note"><b>Es una probabilidad, no una garantía.</b> Que se cumplan todos los de esta lista a la vez tiene solo un ${pc(mejores.reduce((t,x)=>t*x.p,1))}. Y acertar a menudo no significa ganar dinero: lo más probable es también lo que menos pagan las casas.</p></section></div>`;},
+valor(){
+  const Z=D.valor;if(!Z){main.innerHTML='<h2>Aún no hay cuotas</h2><p>Aparecerán con la próxima actualización.</p>';return}
+  const E=Z.estudio,O=Z.ops.map(o=>({...o,d:new Date(o.t)})).filter(o=>o.d>Date.now()),sg=x=>(x>0?'+':'−')+nu(Math.abs(x*100),1);
+  const viejo=Date.now()-new Date(Z.dia+'T12:00Z')>36e5*48;
+  main.innerHTML=`<div class="two wide"><section><h2>${O.length?(O.length==1?'1 cuota paga':O.length+' cuotas pagan')+' más de lo justo':'Ahora no hay cuotas con valor'}</h2>
+  <p class="lead">Cuotas del ${fdia(Z.dia)}. ${Z.n==1?'Se miró 1 partido':`Se miraron ${Z.n} partidos`} de 18 ligas europeas.</p>
+  ${viejo?'<p class="note"><b>Cuotas antiguas.</b> Tienen más de dos días y seguramente ya cambiaron.</p>':''}
+  ${O.length?O.map(o=>`<div class="op"><b>${Math.round(o.p*100)}%</b><div><b>${esc(o.s)}</b><small>${esc(o.h)} – ${esc(o.a)}, ${esc(o.l)}. ${o.d.toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long'})}, ${o.d.toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'})}</small>
+   <p style="margin:6px 0 0"><b>Cuota mínima ${nu(o.min)}</b>. La más alta era ${nu(o.max)}${o.casa.length?' en '+esc(o.casa.join(' y ')):''}; la media, ${nu(o.avg)}.</p></div></div>`).join('')+'<p class="note"><b>Compruébala antes.</b> Si tu casa paga menos que la cuota mínima, ya no hay valor.</p>':'<p>Es lo normal muchos días: se exige más de un 50 % de probabilidad, una cuota entre 1,60 y 2,05 y que alguna casa pague por encima de lo justo. La fuente suele publicar cuotas nuevas los martes y viernes.</p>'}</section>
+  <section><h2>Qué cabe esperar</h2><p>En ${E.n.toLocaleString('es')} casos desde 2016, esta regla acertó el ${pc(E.acierto,1)} con cuotas de alrededor de ${nu(E.cuota)}.</p>
+  <table><thead><tr><th>Las mismas selecciones</th><th>Por cada 100</th></tr></thead><tbody><tr><td>Con la cuota más alta del mercado</td><td><b>${sg(E.roi)}</b></td></tr><tr><td>Con una cuota media</td><td><b>${sg(E.media)}</b></td></tr></tbody></table>
+  <p class="note"><b>La ventaja es pequeña y no está asegurada.</b> En las temporadas recientes, usadas solo para comprobar, dio ${sg(E.rec.roi)} con un margen de error de ±${nu(E.rec.err*100,1)}. Y cada año aparecen menos casos: ${Object.entries(E.temp).map(([k,v])=>`${v.toLocaleString('es')} en ${k}`).join(' y ')}.</p>
+  <p class="lead">La probabilidad combina la cuota media de las casas (85 %) y este modelo (15 %).</p></section></div>`},
 duelo(){
   const L=D.ligas[S.l],n=L.eq.length;if(S.x>=n)S.x=0;if(S.y>=n||S.y==S.x)S.y=S.x?0:1;
   const op=s=>L.eq.map((t,i)=>`<option value="${i}" ${i==s?'selected':''}>${esc(t.n)}</option>`).join(''),R=calc(L,S.x,S.y,S.neutral);
@@ -192,6 +205,7 @@ ancho.addEventListener('change',()=>{if(D&&S.v=='partidos'&&S.m!=null&&$('#list'
 /* ---------- eventos ---------- */
 function pinta(){
   $('nav').innerHTML=V.map(([i,t])=>`<button role="tab" data-v="${i}" aria-selected="${i==S.v}">${t}</button>`).join('');
+  $('nav').scrollLeft=$('nav [aria-selected=true]').offsetLeft-$('nav').offsetLeft-40;
   if(D)W[S.v]()}
 document.addEventListener('click',ev=>{
   const b=ev.target.closest('button');if(!b)return;const d=b.dataset;
@@ -212,6 +226,7 @@ function start(d){
   if(d?.S)S={...S,...d.S};if(!W[S.v])S.v='partidos';
   const h=location.hash.slice(1);if(W[h])S.v=h;pinta();
   fetch('datos.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{D=j;try{const g=D.ligas.findIndex(L=>L.id==localStorage.getItem('p1x2-liga'));if(!d?.S&&g>=0)S.l=g}catch{}pinta()}).catch(()=>{main.innerHTML='<h2>No se pudieron cargar los datos</h2><p>Recarga la página para intentarlo de nuevo.</p>'})}
+addEventListener('datos',()=>fetch('datos.json').then(r=>r.json()).then(j=>{const y=scrollY;D=j;S.m=null;pinta();scrollTo(0,y)}).catch(()=>{})); // la app de Android avisa cuando baja datos nuevos
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({S}));
 if(hot?.ready)hot.ready(start);else start(hot?.data??{});
 }

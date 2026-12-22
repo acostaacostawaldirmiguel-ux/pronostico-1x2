@@ -120,5 +120,10 @@ try: L2, PL = latinas()
 except Exception as e:  # si ESPN falla, Europa se actualiza igual y se conservan las latinas publicadas
     v = json.load(open('app/datos.json')); L2 = [x for x in v['ligas'] if x.get('lat')]; PL = v['pruebaLat']; assert L2; print('AVISO: ligas latinoamericanas sin actualizar:', repr(e)[:300])
 ligas += L2
+try:
+    from valor import valor
+    VA = valor('--descargar' in sys.argv, lambda t: N.get(t, (t,))[0])
+except Exception as e:  # sin cuotas nuevas se conservan las publicadas; la app oculta los partidos ya empezados
+    VA = json.load(open('app/datos.json')).get('valor'); print('AVISO: cuotas sin actualizar:', repr(e)[:300])
 assert all(np.isfinite([t['a'], t['d'], t['ca'], t['cd']]).all() for L in ligas for t in L['eq'])
-json.dump(dict(c=PR['c'], rho=-.06, prueba=PR, pruebaLat=PL, mejor=json.load(open('prueba_mejor.json')), ligas=ligas), open('app/datos.json', 'w'), ensure_ascii=False, separators=(',', ':'))
+json.dump(dict(c=PR['c'], rho=-.06, prueba=PR, pruebaLat=PL, mejor=json.load(open('prueba_mejor.json')), valor=VA, ligas=ligas), open('app/datos.json', 'w'), ensure_ascii=False, separators=(',', ':'))
