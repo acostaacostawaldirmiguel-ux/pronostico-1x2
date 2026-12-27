@@ -15,3 +15,6 @@ Vida media 20 días y ajuste de favoritos c=1,1, elegidos con 2024/25 en `mejora
 
 ## Cuotas con valor
 `valor.py` aplica a los próximos partidos (football-data.co.uk/fixtures.csv) la regla elegida en `estudio/`: probabilidad > 50 % (85 % cuota media sin margen + 15 % modelo), cuota máxima entre 1,60 y 2,05 y por encima de la justa. Para repetir el estudio: `mkdir -p estudio/datos`, copia `modelo.py` en `estudio/` y ejecuta allí `baja.py`, `gen.py`, `busca.py` y `ver.py`.
+
+## Córners, remates, tarjetas y jugadores
+`fichas.py` guarda en `jugadores/` la ficha de cada partido (ESPN) y solo baja los que faltan. `estadisticas.py` es el modelo por equipo y `plantillas.py` el de jugadores. Las pruebas son `prueba_est.py`, `prueba_est_lat.py` (en ese orden) y `prueba_jug.py`; escriben los JSON que usa `exportar.py`. Sin estadísticas: Uruguay, Venezuela y Paraguay.

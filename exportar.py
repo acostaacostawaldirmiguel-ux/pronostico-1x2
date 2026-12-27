@@ -72,7 +72,39 @@ if '--descargar' in sys.argv:
                 assert open(f'datos/{o}.tmp', encoding='utf-8-sig').readline().startswith('Div,') and n(f'datos/{o}.tmp') >= n(f'datos/{o}'), o
             else: assert len(json.load(open(f'datos/{o}.tmp'))) >= 300, o
             os.replace(f'datos/{o}.tmp', f'datos/{o}')
+if '--descargar' in sys.argv:
+    import fichas
+    try: fichas.bajar(list(fichas.DESDE), fichas.DESDE)
+    except Exception as e: print('AVISO: fichas sin actualizar', repr(e)[:200])
+def estadisticas_app(l, fic, eq, ids):
+    """Añade es (liga), e/jc/ju (equipos). Si algo falla, la liga se queda sin este bloque y la app lo oculta."""
+    from plantillas import para_app
+    prop = sup = None
+    if l in LIGAS:
+        from prueba_est import datos
+        from fichas import lee
+        from collections import Counter
+        from datetime import date, timedelta
+        prop = datos(l)[1]; C = Counter(); por = {}
+        for m in prop:
+            for k in (-1, 0, 1): por.setdefault((m['d'] + timedelta(k), m['hg'], m['ag']), []).append(m)
+        for x in lee(fic):
+            if 'x' in x: continue
+            for m in por.get((date.fromisoformat(x['d'][:10]), x['h']['g'], x['a']['g']), []): C[x['h']['id'], m['h']] += 1; C[x['a']['id'], m['a']] += 1
+        ids = {}; us = set()
+        for (i, n), k in C.most_common():
+            if i not in ids and n not in us and k >= 4: ids[i] = n; us.add(n)
+        ids = {i: eq.index(n) for i, n in ids.items() if n in eq}; sup = {n: i for i, n in enumerate(eq)}
+        assert len(ids) == len(eq), (l, len(ids))
+    return para_app(fic, prop, ids, sup)
 NOM = dict(SP1='LaLiga', E0='Premier League', I1='Serie A', D1='Bundesliga', F1='Ligue 1')
+def pon_est(L, l, fic, eq, ids):
+    from fichas import EUR
+    try:
+        es, T = estadisticas_app(l, fic or EUR[l], eq, ids); L['es'] = es
+        for i, t in enumerate(L['eq']): t.update(T.get(i, dict(e=[0] * 8, jc=[0] * 3, ju=[])))
+    except Exception as e:
+        print('AVISO: estadísticas sin actualizar', l, repr(e)[:200])
 PR = json.load(open('prueba2.json')); ligas = []; r3 = lambda v: round(float(v), 3)
 for l, f in LIGAS.items():
     ms = cargar(l); hoy = max(m['d'] for m in ms); act = [m for m in ms if m['s'] == TEMP[-1]]
@@ -92,6 +124,7 @@ for l, f in LIGAS.items():
     P = [[x['DateUtc'].replace(' ', 'T'), cal[x['HomeTeam']], cal[x['AwayTeam']], x['RoundNumber']] for x in fx if x['HomeTeamScore'] is None]
     jug = {(m['h'], m['a']) for m in act}; P = [x for x in P if (eq[x[1]], eq[x[2]]) not in jug]
     ligas.append(dict(id=l, n=NOM[l], hasta=str(hoy), mu=r3(G['mu']), loc=r3(G['loc']), cmu=r3(C['mu']), cloc=r3(C['loc']), eq=T, prox=sorted(P)))
+    pon_est(ligas[-1], l, None, eq, None)
     print(l, len(eq), 'pendientes', len(P), P and min(P)[0], [t['n'] for t in sorted(T, key=lambda t: -t['a'] - t['d'])[:4]], [t['n'] for t in sorted(T, key=lambda t: t['pos'])[:4]])
 assert all(len(L['eq']) in (18, 20) for L in ligas)
 
@@ -114,6 +147,8 @@ def latinas():
         lunes = lambda t: (lambda d: str(d - timedelta(days=d.weekday())))((t - timedelta(hours=5)).date())
         sal.append(dict(id=l, n=n, lat=1, cor=int(cor), cuotas=int(l in CUOTAS), c=K['c'], hasta=str(hoy), mu=r3(G['mu']), loc=r3(G['loc']), cmu=r3(C['mu']) if cor else 0, cloc=r3(C['loc']) if cor else 0, eq=T,
             prox=[[t.strftime('%Y-%m-%dT%H:%M:00Z'), ix[h], ix[a], lunes(t)] for t, h, a, _, _ in pend]))
+        from fichas import LATF
+        if l in LATF and l != 'par.1': pon_est(sal[-1], l, l, eq, ix)
         print(l, len(eq), 'pendientes', len(pend), [t['n'] for t in sorted(T, key=lambda t: -t['a'] - t['d'])[:4]], 'nuevos', [t['n'] for t in T if not t['pj']])
     return sal, PL
 try: L2, PL = latinas()
@@ -126,4 +161,5 @@ try:
 except Exception as e:  # sin cuotas nuevas se conservan las publicadas; la app oculta los partidos ya empezados
     VA = json.load(open('app/datos.json')).get('valor'); print('AVISO: cuotas sin actualizar:', repr(e)[:300])
 assert all(np.isfinite([t['a'], t['d'], t['ca'], t['cd']]).all() for L in ligas for t in L['eq'])
-json.dump(dict(c=PR['c'], rho=-.06, prueba=PR, pruebaLat=PL, mejor=json.load(open('prueba_mejor.json')), valor=VA, ligas=ligas), open('app/datos.json', 'w'), ensure_ascii=False, separators=(',', ':'))
+PE, PJ = json.load(open('prueba_est.json')), json.load(open('prueba_jug.json'))
+json.dump(dict(pest=dict(eur=PE['res'], lat=PE['lat']), pjug=PJ['res'], dr=PJ['dr'], c=PR['c'], rho=-.06, prueba=PR, pruebaLat=PL, mejor=json.load(open('prueba_mejor.json')), valor=VA, ligas=ligas), open('app/datos.json', 'w'), ensure_ascii=False, separators=(',', ':'))

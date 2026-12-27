@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pronóstico 1X2</title>
-<meta name="claude:search" content="App de predicciones de fútbol en español, con aspecto de quiniela roja. Muestra probabilidades 1X2, goles, ambos marcan, córners y marcador exacto de LaLiga, Premier League, Serie A, Bundesliga, Ligue 1 y once ligas latinoamericanas. Destaca el mejor pronóstico de la semana, señala cuotas que pagan más de lo justo, enfrenta dos equipos y enseña cuánto acierta el modelo. No permite apostar.">
+<meta name="claude:search" content="App de predicciones de fútbol en español, con aspecto de quiniela roja. Muestra probabilidades 1X2, goles, ambos marcan, córners, remates, tarjetas, jugadores y marcador exacto de LaLiga, Premier League, Serie A, Bundesliga, Ligue 1 y once ligas latinoamericanas. Destaca el mejor pronóstico de la semana, señala cuotas que pagan más de lo justo, enfrenta dos equipos y enseña cuánto acierta el modelo. No permite apostar.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..800&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#1b0f11);--ink:light-dark(#1d1214,#f8ebec);--mute:light-dark(#6d5559,#c3a6aa);--red:light-dark(#c4122f,#a80f28);--redt:light-dark(#b00f29,#ff8d9b);--tint:light-dark(#fdeaec,#331a1e);--fill:light-dark(#f6bcc4,#7a2231);--line:light-dark(#e9b6bd,#5c2b33);--pen:light-dark(#1b3fae,#9db6ff);--pent:light-dark(#fff,#0e1838)}
@@ -64,6 +64,7 @@ td,th{padding:7px 6px;border-bottom:1px solid var(--line)}
 .hb div i{position:absolute;inset:0 auto 0 0;background:var(--red);border-radius:3px;width:var(--p)}
 .hb div u{position:absolute;top:-4px;bottom:-4px;width:4px;background:var(--pen);left:calc(var(--q) - 2px);border-radius:2px}
 .hb b{text-align:right;font-variant-numeric:tabular-nums}
+.scr{overflow-x:auto}h4{margin:14px 0 2px;font-size:16px}.ju td:not(:first-child),.ju th:not(:first-child),.es td:not(:first-child),.es th:not(:first-child){text-align:right}.ju th,.es th{font-size:13px;vertical-align:bottom}.ju small{display:block;font-size:13px;color:var(--mute)}.ju td,.ju th{padding:6px 4px}
 .two.wide{gap:36px}@media(max-width:800px){.two.wide{grid-template-columns:minmax(0,1fr)}}
 .max{max-width:68ch}
 footer{border-top:1px solid var(--line);font-size:14px;color:var(--mute);padding-block:18px}
@@ -80,7 +81,7 @@ footer{border-top:1px solid var(--line);font-size:14px;color:var(--mute);padding
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],main=$('#main');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
-const pc=(p,d=0)=>(p*100).toFixed(d).replace('.',',')+' %',nu=(x,d=2)=>x.toFixed(d).replace('.',',');
+const pc=(p,d=0)=>(p*100).toFixed(d).replace('.',',')+'\u00a0%',nu=(x,d=2)=>x.toFixed(d).replace('.',',');
 const fair=p=>p>.005?nu(1/p):'+200';
 let D=null;
 // Todo el estado de pantalla vive en S (JSON puro) para sobrevivir a una nueva versión de la página
@@ -89,6 +90,15 @@ const V=[['partidos','Partidos'],['mejor','Mejor pronóstico'],['valor','Cuotas 
 
 /* ---------- modelo ---------- */
 const lf=[0];for(let i=1;i<40;i++)lf[i]=lf[i-1]+Math.log(i);
+function lgam(z){if(z<7)return lgam(z+1)-Math.log(z);const x=1/(z*z);return(z-.5)*Math.log(z)-z+.9189385332+(1/12-x*(1/360-x/1260))/z}
+// P(más de k) con media m y dispersión d (binomial negativa; Poisson si d es 0)
+const mas=(m,d,k)=>{let q=1;const r=1/d,lp=Math.log(r/(r+m)),lq=Math.log(m/(r+m));for(let i=0;i<=k;i++)q-=d<1e-4?po(m,i):Math.exp(lgam(i+r)-lgam(r)-lf[i]+r*lp+i*lq);return Math.max(0,q)};
+const EST=[['c','Córners','córners',[8,9,10],[3,4,5]],['r','Remates','remates',[21,24,27],[9,12,15]],['p','Remates a puerta','a puerta',[7,8,9],[3,4]],['t','Tarjetas','tarjetas',[3,4,5],[1,2]]];
+function stats(L,H,A,s,neutral){ // esperado por equipo de cada estadística
+  const o={};EST.forEach(([k])=>{const i='rpct'.indexOf(k)*2,[mu,lo,fz,d1,d2]=L.es[k];o[k]={h:Math.exp(mu+(neutral?lo/2:lo)+fz*s+H.e[i]+A.e[i+1]),a:Math.exp(mu+(neutral?lo/2:0)-fz*s+A.e[i]+H.e[i+1]),d1,d2}});return o}
+function jugs(L,T,R,casa,neutral){ // casa: 1 local, -1 visitante
+  const f=[0,1,2].map(i=>Math.exp((neutral?0:casa*L.es.jl[i]/2)+R.jc[i])*.92),d=D.dr,ev=x=>1-Math.exp(-x);
+  return(T.ju||[]).map(([n,p,r,q,g,c,ti,pj,tr,tq,tg,tc])=>{const m=r*f[0];return{n,ti,pj,tr,tq,tg,tc,r2:1-(1+m*d)**(-1/d)-m*(1+m*d)**(-1/d-1),q:ev(q*f[1]),g:ev(g*f[1]),c:ev(c*f[2])}}).sort((a,b)=>b.q-a.q)}
 const po=(l,k)=>Math.exp(k*Math.log(l)-l-lf[k]);
 function calc(L,h,a,neutral){
   const H=L.eq[h],A=L.eq[a],lo=neutral?L.loc/2:L.loc+(H.o||0)/2,lo2=neutral?L.loc/2:-(H.o||0)/2;
@@ -102,13 +112,16 @@ function calc(L,h,a,neutral){
   const s=f=>{let q=0;M.forEach((R,i)=>R.forEach((p,j)=>{if(f(i,j))q+=p}));return q/t};
   const cl=neutral?L.cloc/2:L.cloc,c=Math.exp(L.cmu+cl+H.ca-A.cd)+Math.exp(L.cmu+(neutral?cl:0)+A.ca-H.cd);
   const co=k=>{let q=1;for(let i=0;i<=k;i++)q-=po(c,i);return q};
-  const p1=s((i,j)=>i>j),px=s((i,j)=>i==j),p2=s((i,j)=>i<j),am=s((i,j)=>i&&j),mas=k=>s((i,j)=>i+j>k);
+  const E=L.es&&stats(L,H,A,(L.c||D.c)*Math.log(Math.exp(L.mu+lo+H.a-A.d)/Math.exp(L.mu+lo2+A.a-H.d)),neutral);
+  const p1=s((i,j)=>i>j),px=s((i,j)=>i==j),p2=s((i,j)=>i<j),am=s((i,j)=>i&&j),mg=k=>s((i,j)=>i+j>k);
   const mk=[['Resultado',[['Gana '+H.n,p1],['Empate',px],['Gana '+A.n,p2]]],
    ['Doble oportunidad',[['1X: '+H.n+' o empate',p1+px],['12: sin empate',p1+p2],['X2: empate o '+A.n,px+p2]]],
-   ['Goles',[1,2,3].flatMap(k=>[['Más de '+k+',5 goles',mas(k)],['Menos de '+k+',5 goles',1-mas(k)]])],
+   ['Goles',[1,2,3].flatMap(k=>[['Más de '+k+',5 goles',mg(k)],['Menos de '+k+',5 goles',1-mg(k)]])],
    ['Ambos marcan',[['Ambos marcan: sí',am],['Ambos marcan: no',1-am]]],
-   L.cor!==0&&['Córners',[8,9,10].flatMap(k=>[['Más de '+k+',5 córners',co(k)],['Menos de '+k+',5 córners',1-co(k)]])]].filter(Boolean);
-  return{l,m,c,M:M.map(R=>R.map(p=>p/t)),p:[p1,px,p2],mk}}
+   !E&&L.cor!==0&&['Córners',[8,9,10].flatMap(k=>[['Más de '+k+',5 córners',co(k)],['Menos de '+k+',5 córners',1-co(k)]])],
+   ...(E?EST.map(([k,t,u,lt,le])=>{const x=E[k],w=u=='a puerta'?'remates a puerta':u,v=(n,m)=>{const z=le.reduce((a,b)=>Math.abs(b+.5-m)<Math.abs(a+.5-m)?b:a);return[[n+': más de '+z+',5 '+u,mas(m,x.d1,z)],[n+': menos de '+z+',5 '+u,1-mas(m,x.d1,z)]]};
+     return[t,[...lt.flatMap(z=>{const q=mas(x.h+x.a,x.d2,z);return[['Más de '+z+',5 '+w,q],['Menos de '+z+',5 '+w,1-q]]}),...v(H.n,x.h),...v(A.n,x.a)],1]}):[])].filter(Boolean);
+  return{l,m,c:E?E.c.h+E.c.a:c,E,M:M.map(R=>R.map(p=>p/t)),p:[p1,px,p2],mk}}
 
 /* ---------- piezas ---------- */
 const boxes=p=>{const t=p.indexOf(Math.max(...p));return'<span class="box">'+p.map((q,i)=>`<i class="${i==t?'top':''}" style="--p:${q*100}%"><span>${'1X2'[i]}</span><b>${Math.round(q*100)}%</b></i>`).join('')+'</span>'};
@@ -123,10 +136,15 @@ function detalle(L,h,a,neutral,fecha){
   return`<div class="det" data-k="${k}"><h2>${esc(H.n)} – ${esc(A.n)}</h2>
   <p class="lead">Goles esperados ${nu(R.l,1)} – ${nu(R.m,1)}. Marcador más probable ${bi}-${bj} (${pc(mx,0)}).${L.cor===0?'':` Córners esperados ${nu(R.c,1)}.`}</p>
   <div class="two">${eq(H)}${eq(A)}</div>
-  <h3>Todos los pronósticos</h3><p class="lead">Probabilidad y la cuota a la que equivale.</p>
-  ${R.mk.map(([t,o])=>`<h3>${t}</h3><div class="mk">${o.map(([s,p])=>`<div style="--p:${p*100}%"><span>${esc(s)}</span><b>${pc(p)}</b> <small>cuota ${fair(p)}</small></div>`).join('')}</div>`).join('')}
+    ${tabs(L,H,A,R,neutral)}
+  <h3>Todos los mercados</h3><p class="lead">Probabilidad y la cuota a la que equivale.</p>
+  ${R.mk.map(([t,o])=>`<h3>${t}</h3>${t=='Córners'&&L.lat&&R.E?'<p class="lead">En esta liga el total de córners no se acierta mejor que con la media: úsalo solo como referencia.</p>':''}<div class="mk">${o.map(([s,p])=>`<div style="--p:${p*100}%"><span>${esc(s)}</span><b>${pc(p)}</b> <small>cuota ${fair(p)}</small></div>`).join('')}</div>`).join('')}
   <h3>Marcador exacto (%)</h3><table class="sc"><thead><tr><th></th>${n.map(j=>`<th>${j}</th>`).join('')}</tr></thead><tbody>${n.map(i=>`<tr><th>${i}</th>${n.map(j=>`<td class="${i==bi&&j==bj?'best':''}" style="background:color-mix(in srgb,var(--fill) ${R.M[i][j]/mx*100}%,transparent)">${nu(R.M[i][j]*100,1)}</td>`).join('')}</tr>`).join('')}</tbody></table>
   <p class="lead">Filas: goles de ${esc(H.n)}. Columnas: goles de ${esc(A.n)}.</p></div>`}
+const tabs=(L,H,A,R,neutral)=>{if(!R.E)return'<h3>Córners, remates, tarjetas y jugadores</h3><p class="lead">No hay estadísticas suficientes de esta liga.</p>';
+  const f=x=>nu(x,1),tj=(T,X,c)=>{const J=jugs(L,T,X,c,neutral).slice(0,8);return`<h4>${esc(T.n)}</h4>${J.length?`<div class="scr"><table class="ju"><thead><tr><th>Jugador</th><th>A puerta</th><th>2+ remates</th><th>Marca</th><th>Tarjeta</th></tr></thead><tbody>${J.map(j=>`<tr><td>${esc(j.n)}<small>Titular ${j.ti} de 5</small></td><td><b>${pc(j.q)}</b></td><td>${pc(j.r2)}</td><td>${pc(j.g)}</td><td>${pc(j.c)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="lead">Sin datos recientes de sus jugadores.</p>'}`};
+  return`<h3>Lo esperado por equipo</h3><table class="es"><thead><tr><th></th><th>${esc(H.n)}</th><th>${esc(A.n)}</th><th>Total</th></tr></thead><tbody>${EST.map(([k,t])=>`<tr><td>${t}</td><td>${f(R.E[k].h)}</td><td>${f(R.E[k].a)}</td><td><b>${f(R.E[k].h+R.E[k].a)}</b></td></tr>`).join('')}</tbody></table>
+  <h3>Jugadores</h3><p class="lead">Probabilidad si sale de titular. «Titular» cuenta los últimos 5 partidos; la app no sabe de lesiones ni alineaciones.</p>${tj(H,A,1)}${tj(A,H,-1)}`};
 const ctx=()=>{const L=D.ligas[S.l];if(S.v=='duelo')return[L,S.x,S.y,S.neutral];const x=L.prox[S.m];return[L,x[1],x[2],false,x[0]]};
 
 /* ---------- vistas ---------- */
@@ -145,17 +163,23 @@ partidos(){
   ponDet()},
 mejor(){
   const ts=D.ligas.flatMap(L=>lista(L).map(x=>({L,...x}))).filter(x=>x.t>Date.now()&&(S.reg=='todas'||!!x.L.lat==(S.reg=='lat'))&&x.L.eq[x.h].pj&&x.L.eq[x.a].pj),t0=Math.min(...ts.map(x=>+x.t));
-  mejores=ts.filter(x=>x.t<t0+7*864e5).flatMap(x=>{const R=calc(x.L,x.h,x.a),o=R.mk[S.fam=='gana'?0:2][1];return(S.fam=='gana'?o:o.slice(2,4)).map(([s,p],i)=>({s,p,k:key(x.L,x.h,x.a),i:S.fam=='gana'?i:'g'+i,n:x.L.eq[x.h].n+' – '+x.L.eq[x.a].n,l:x.L.n,t:x.t}))}).sort((a,b)=>b.p-a.p).slice(0,5);
+  const nuevo=S.fam=='est'||S.fam=='jug';
+  mejores=ts.filter(x=>x.t<t0+7*864e5).flatMap(x=>{const R=calc(x.L,x.h,x.a);
+    if(nuevo){if(!R.E)return[];const H=x.L.eq[x.h],A=x.L.eq[x.a],n=H.n+' – '+A.n;
+      const o=S.fam=='jug'?[[H,A,1],[A,H,-1]].flatMap(([T,X,c])=>jugs(x.L,T,X,c).filter(j=>j.ti>2).map(j=>[j.n+' remata a puerta',j.q])):R.mk.filter(m=>m[2]).flatMap(m=>m[0]=='Córners'&&x.L.lat?m[1].slice(6):m[1]);
+      return o.sort((a,b)=>b[1]-a[1]).slice(0,1).map(([s,p])=>({s,p,n,l:x.L.n,t:x.t}))}
+    const o=R.mk[S.fam=='gana'?0:2][1];return(S.fam=='gana'?o:o.slice(2,4)).map(([s,p],i)=>({s,p,k:key(x.L,x.h,x.a),i:S.fam=='gana'?i:'g'+i,n:x.L.eq[x.h].n+' – '+x.L.eq[x.a].n,l:x.L.n,t:x.t}))}).sort((a,b)=>b.p-a.p).slice(0,5);
+  const vj=()=>{if(S.fam=='jug'){const g=D.pjug.a_puerta.cal.filter(c=>c[0]>.6),n=g.reduce((t,c)=>t+c[2],0);return[n,g.reduce((t,c)=>t+c[0]*c[2],0)/n,g.reduce((t,c)=>t+c[1]*c[2],0)/n,60]}const g=[D.pest.eur,D.pest.lat].flatMap(z=>Object.values(z).flatMap(Object.values)),n=g.reduce((t,c)=>t+c.n70,0);return[n,g.reduce((t,c)=>t+c.p70*c.n70,0)/n,g.reduce((t,c)=>t+c.r70*c.n70,0)/n,70]};
   const H=D.mejor[S.fam+'1'],H5=D.mejor[S.fam+'5'],b=(k,v,t)=>`<button data-${k}="${v}" aria-pressed="${S[k]==v}">${t}</button>`;
   const cu=x=>`${esc(x.n)}, ${esc(x.l)}. ${x.t.toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long'})}, ${x.t.toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'})}`;
-  const f='<div class="bar">'+b('fam','gana','Resultado')+b('fam','goles','Goles')+'</div><div class="bar">'+b('reg','todas','Todas las ligas')+b('reg','eur','Europa')+b('reg','lat','Latinoamérica')+'</div>';
+  const f='<div class="bar">'+b('fam','gana','Resultado')+b('fam','goles','Goles')+b('fam','est','Córners, remates y tarjetas')+b('fam','jug','Jugadores')+'</div><div class="bar">'+b('reg','todas','Todas las ligas')+b('reg','eur','Europa')+b('reg','lat','Latinoamérica')+'</div>';
   if(!mejores.length){main.innerHTML=f+'<h2>No hay partidos programados</h2><p>Vuelve cuando se actualice el calendario.</p>';return}
   const x=mejores[0];
-  main.innerHTML=f+`<section class="pick"><div><p>El pronóstico más probable de los próximos partidos</p><h2>${esc(x.s)}</h2><p>${cu(x)}</p></div><div class="n">${Math.round(x.p*100)}%</div></section>${x.p<H.p-.05?`<p class="note"><b>Semana floja.</b> El primer pronóstico suele rondar el ${pc(H.p)}; este tiene un ${pc(x.p)}. El historial de abajo es mejor de lo que cabe esperar aquí.</p>`:''}
+  main.innerHTML=f+`<section class="pick"><div><p>El pronóstico más probable de los próximos partidos</p><h2>${esc(x.s)}</h2><p>${cu(x)}</p></div><div class="n">${Math.round(x.p*100)}%</div></section>${!nuevo&&x.p<H.p-.05?`<p class="note"><b>Semana floja.</b> El primer pronóstico suele rondar el ${pc(H.p)}; este tiene un ${pc(x.p)}. El historial de abajo es mejor de lo que cabe esperar aquí.</p>`:''}
   <div class="two wide" style="margin-top:28px"><section><h2>Los siguientes</h2>${mejores.slice(1).map((x,i)=>`<div class="op"><b>${Math.round(x.p*100)}%</b><div><b>${esc(x.s)}</b><small>${cu(x)}</small></div></div>`).join('')}</section>
-  <section><h2>Cuántas veces se cumple</h2><p>Cada semana desde agosto de 2025, el pronóstico más probable y los cinco primeros${S.reg!='todas'?', contando todas las ligas':''}.</p>
+  <section><h2>Cuántas veces se cumple</h2>${nuevo?(([n,p,q,u])=>`<p>En las pruebas, cuando el modelo daba más de un ${u} %:</p><div class="hb"><span>Se cumplió</span><div><i style="--p:${q*100}%"></i><u style="--q:${p*100}%"></u></div><b>${pc(q)}</b></div><p class="lead">${n.toLocaleString('es')} pronósticos. Marca azul: lo que esperaba el modelo. ${S.fam=='jug'?'Vale solo si el jugador sale de titular: confírmalo en la alineación.':'Se elige lo más probable de cada partido.'}</p>`)(vj()):`<p>Cada semana desde agosto de 2025, el pronóstico más probable y los cinco primeros${S.reg!='todas'?', contando todas las ligas':''}.</p>
   ${[['El primero',H],['Los cinco primeros',H5]].map(([t,h])=>`<div class="hb"><span>${t}</span><div><i style="--p:${h.acierto*100}%"></i><u style="--q:${h.p*100}%"></u></div><b>${pc(h.acierto)}</b></div>`).join('')}
-  <p class="lead">Barra: veces que se cumplió (${Math.round(H.acierto*H.n)} de ${H.n} y ${Math.round(H5.acierto*H5.n)} de ${H5.n}). Marca azul: lo que esperaba el modelo.</p>
+  <p class="lead">Barra: veces que se cumplió (${Math.round(H.acierto*H.n)} de ${H.n} y ${Math.round(H5.acierto*H5.n)} de ${H5.n}). Marca azul: lo que esperaba el modelo.</p>`}
   <p class="note"><b>Es una probabilidad, no una garantía.</b> Que se cumplan todos los de esta lista a la vez tiene solo un ${pc(mejores.reduce((t,x)=>t*x.p,1))}. Y acertar a menudo no significa ganar dinero: lo más probable es también lo que menos pagan las casas.</p></section></div>`;},
 valor(){
   const Z=D.valor;if(!Z){main.innerHTML='<h2>Aún no hay cuotas</h2><p>Aparecerán con la próxima actualización.</p>';return}
@@ -183,7 +207,10 @@ fiabilidad(){
   const lat=()=>{const Q=D.pruebaLat,A=[Q.con,Q.sin],n=A[0].total.n+A[1].total.n,m=k=>(A[0].total[k]*A[0].total.n+A[1].total[k]*A[1].total.n)/n,X=A.flatMap(z=>Object.entries(z.ligas)).sort((a,b)=>b[1].acierto-a[1].acierto);
    return`<section style="margin-top:28px"><h2>En Latinoamérica acierta menos: ${pc(m('acierto'),1)}</h2><p class="max">${n.toLocaleString('es')} partidos de 2026. Decir siempre «gana el local» acierta el ${pc(m('acierto_local'),1)} (marca azul). Son ligas más igualadas, y solo Argentina, Brasil y México tienen cuotas de cierre para afinar el modelo; ahí el favorito de las casas acertó el ${pc(Q.con.total.acierto_mercado,1)} y el modelo el ${pc(Q.con.total.acierto,1)}.</p>
    <div class="two wide">${[X.slice(0,6),X.slice(6)].map(g=>`<div>${g.map(([i,r])=>`<div class="hb"><span>${esc(D.ligas.find(L=>L.id==i)?.n||i)}</span><div><i style="--p:${r.acierto*100}%"></i><u style="--q:${r.acierto_local*100}%"></u></div><b>${pc(r.acierto,1)}</b></div>`).join('')}</div>`).join('')}</div></section>`};
-  const P=D.prueba,R=P.roi,mk=Object.entries(P.mercados);
+  const nuevas=()=>{const q=(z,k)=>Object.entries(z[k]).filter(([a])=>a[0]=='e').map(([a,x])=>x),me=(z,k,c)=>{const g=q(z,k),n=g.reduce((t,x)=>t+x.n,0);return g.reduce((t,x)=>t+x[c]*x.n,0)/n},J=[['a_puerta','Remata a puerta'],['remata2','Remata 2 o más veces'],['marca','Marca'],['tarjeta','Recibe tarjeta']];
+   return`<section style="margin-top:28px"><h2>Córners, remates, tarjetas y jugadores</h2><div class="two wide"><div><h3>Por equipo</h3><p class="lead">Acierto de «más o menos» en las líneas de cada equipo. Entre paréntesis, diciendo siempre lo más habitual.</p><table><thead><tr><th></th><th>Europa</th><th>Latinoamérica</th></tr></thead><tbody>${EST.map(([k,t])=>`<tr><td>${t}</td>${[D.pest.eur,D.pest.lat].map(z=>`<td>${pc(me(z,k,'ac'))} (${pc(me(z,k,'ac0'))})</td>`).join('')}</tr>`).join('')}</tbody></table><p class="lead">En las tarjetas la mejora es mínima, y el total de córners de un partido casi no se puede adelantar.</p></div>
+   <div><h3>Por jugador</h3><p class="lead">El 10 % de titulares con más probabilidad de cada cosa, en ${D.pjug.a_puerta.n.toLocaleString('es')} casos.</p><table><thead><tr><th></th><th>Modelo</th><th>Real</th><th>Media</th></tr></thead><tbody>${J.map(([k,t])=>{const x=D.pjug[k];return`<tr><td>${t}</td><td>${pc(x.top_p)}</td><td><b>${pc(x.top_real)}</b></td><td>${pc(x.real)}</td></tr>`}).join('')}</tbody></table></div></div></section>`};
+  const P=D.prueba,R=P.roi,mk=Object.entries(P.mercados).filter(([n])=>!n.includes('córners'));
   main.innerHTML=`<h2>El modelo acierta el ${pc(P.acierto,1)} de los resultados, tanto como las casas de apuestas</h2>
   <p class="max">Prueba en las cinco ligas europeas con ${P.n.toLocaleString('es')} partidos de 2025/26 y 2026/27. Cada pronóstico usó solo datos anteriores al partido, y los ajustes se eligieron con la temporada 2024/25.</p>
   <div class="two wide"><section><h3>Aciertos en el 1X2</h3>
@@ -192,7 +219,7 @@ fiabilidad(){
   <section><h3>¿Un 60 % ocurre el 60 % de las veces?</h3><p class="lead">Barra: frecuencia real. Marca azul: lo que dijo el modelo.</p>
   ${P.calib.map(c=>`<div class="hb"><span>${c.n.toLocaleString('es')} casos</span><div><i style="--p:${c.r*100}%"></i><u style="--q:${c.p*100}%"></u></div><b>${pc(c.r)}</b></div>`).join('')}
   <h3>Otros mercados</h3><table><thead><tr><th>Mercado</th><th>Modelo</th><th>Real</th><th>Acierto</th></tr></thead><tbody>${mk.map(([n,m])=>`<tr><td>${n.replace('.',',')}</td><td>${pc(m.p)}</td><td>${pc(m.r)}</td><td>${pc(m.acierto)}</td></tr>`).join('')}</tbody></table></section></div>
-  ${lat()}<h3>Cómo funciona</h3><p class="max">Un modelo de Poisson (Dixon-Coles) estima el ataque y la defensa de cada equipo a partir de sus partidos ya jugados. Lo que más pesa (90 %) son los goles que esperaban las cuotas de cierre de esos partidos; el resto son goles reales y goles esperados (xG), o tiros a puerta si no hay xG. Lo reciente manda: un partido de hace 20 días cuenta la mitad, así que las jornadas lejanas son menos fiables. De ahí salen la probabilidad de cada marcador y todos los mercados de goles. En las ligas latinoamericanas sin cuotas de cierre solo cuentan goles y tiros a puerta, y el peso se reduce a la mitad cada 200 días. Los córners usan un modelo aparte y solo aparecen donde hay datos suficientes. No usa las cuotas del partido que pronostica, ni conoce sus lesiones, sanciones o alineaciones.</p>`}};
+  ${nuevas()}${lat()}<h3>Cómo funciona</h3><p class="max">Un modelo de Poisson (Dixon-Coles) estima el ataque y la defensa de cada equipo a partir de sus partidos ya jugados. Lo que más pesa (90 %) son los goles que esperaban las cuotas de cierre de esos partidos; el resto son goles reales y goles esperados (xG), o tiros a puerta si no hay xG. Lo reciente manda: un partido de hace 20 días cuenta la mitad, así que las jornadas lejanas son menos fiables. De ahí salen la probabilidad de cada marcador y todos los mercados de goles. En las ligas latinoamericanas sin cuotas de cierre solo cuentan goles y tiros a puerta, y el peso se reduce a la mitad cada 200 días. Los córners, remates y tarjetas usan otro modelo: lo que hace cada equipo, lo que concede su rival y quién es favorito. En los jugadores cuenta su ritmo por partido, acercado a la media de su puesto si ha jugado poco. Solo aparecen donde hay datos suficientes. No usa las cuotas del partido que pronostica, ni conoce sus lesiones, sanciones o alineaciones.</p>`}};
 let mejores=[];
 const fdia=s=>new Date(s+'T12:00').toLocaleDateString('es',{day:'numeric',month:'long',year:'numeric'});
 const ancho=matchMedia('(min-width:960px)');

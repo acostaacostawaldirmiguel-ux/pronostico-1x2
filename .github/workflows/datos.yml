@@ -23,9 +23,9 @@ jobs:
         run: python3 -c "import json; d=json.load(open('app/datos.json')); assert len(d['ligas'])==16; print({x['n']:x['hasta'] for x in d['ligas']})"
       - name: Guardar si hay cambios
         run: |
-          git diff --quiet -- app/datos.json && exit 0
+          git add app/datos.json jugadores
+          git diff --cached --quiet && exit 0
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add app/datos.json
           git commit -m 'Actualizar datos'
           git push
